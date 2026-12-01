@@ -1,0 +1,665 @@
+\documentclass[10pt,english]{beamer}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\setcounter{tocdepth}{1}
+\setlength{\parskip}{\smallskipamount}
+\setlength{\parindent}{0pt}
+\usepackage{amsbsy}
+\usepackage{amstext}
+\usepackage{amssymb}
+\usepackage{graphicx}
+
+\usetheme[progressbar=frametitle,block=fill]{metropolis}
+
+% margin
+\setbeamersize{text margin right=1.5cm}
+
+% colors
+\definecolor{DarkRed}{rgb}{0.7,0,0}
+\setbeamercolor{normal text}{fg=black}
+\setbeamercolor{alerted text}{fg=DarkRed}
+\setbeamercolor{progress bar}{fg=DarkRed}
+\setbeamercolor{button}{bg=DarkRed}
+
+% width of separators
+\makeatletter
+\setlength{\metropolis@titleseparator@linewidth}{1pt}
+\setlength{\metropolis@progressonsectionpage@linewidth}{1pt}
+\setlength{\metropolis@progressinheadfoot@linewidth}{1pt}
+\makeatother
+
+% lists and blocks
+\newlength\origleftmargini
+\setlength\origleftmargini\leftmargini
+\setbeamertemplate{itemize/enumerate body begin}{\setlength{\leftmargini}{4mm}}
+\let\oldalertblock\alertblock
+\let\oldendalertblock\endalertblock
+\def\alertblock{\begingroup \setbeamertemplate{itemize/enumerate body begin}{\setlength{\leftmargini}{\origleftmargini}} \oldalertblock}
+\def\endalertblock{\oldendalertblock \endgroup}
+\setbeamertemplate{mini frame}{}
+\setbeamertemplate{mini frame in current section}{}
+\setbeamertemplate{mini frame in current subsection}{}
+\setbeamercolor{section in head/foot}{fg=normal text.bg, bg=structure.fg}
+\setbeamerfont{section in head/foot}{size=\fontsize{4.2}{5}\selectfont}
+
+% footer
+\makeatletter
+\setbeamertemplate{footline}{%
+    \begin{beamercolorbox}[colsep=1.5pt]{upper separation line head}
+    \end{beamercolorbox}
+    \begin{beamercolorbox}{section in head/foot}
+      \vskip1pt\insertsectionnavigationhorizontal{\paperwidth}{}{\hskip0pt plus1filll \insertframenumber{} / \inserttotalframenumber \hskip2pt}\vskip3pt%
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[colsep=1.5pt]{lower separation line head}
+    \end{beamercolorbox}
+}
+\makeatother
+
+% section page: full section title, the short one is for the footer
+\setbeamertemplate{section page}{
+  \centering
+  \begin{minipage}{22em}
+    \raggedright
+    \usebeamercolor[fg]{section title}
+    \usebeamerfont{section title}
+    \secname\\[-1ex]
+    \usebeamertemplate*{progress bar in section page}
+    \par
+  \end{minipage}
+  \par
+  \vspace{\baselineskip}
+}
+
+\usepackage{babel}
+\begin{document}
+\title{13. HANK-SAM and I-HANK\vspace{-2mm}}
+\subtitle{Adv. Macro: Heterogeneous Agent Models}
+\author{Raphaël Huleux}
+\date{2026}
+
+{
+\setbeamertemplate{footline}{}
+\begin{frame}
+
+\maketitle
+
+\end{frame}
+}
+
+\addtocounter{framenumber}{-1}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% INTRODUCTION
+
+\section{Introduction}
+
+\begin{frame}{Introduction}
+\begin{itemize}
+\item <+->\textbf{So far:} HANK in a closed economy, with risk that does not move with the cycle
+\begin{enumerate}
+\item Deficit-financed $G$: larger multiplier than in RANK
+\item Monetary policy: about the same effect as in RANK (Werning)
+\end{enumerate}
+\item <+->\textbf{Today:}
+\begin{enumerate}
+\item \textbf{HANK-SAM:} unemployment risk moves with the cycle
+\item \textbf{I-HANK:} a small open economy
+\end{enumerate}
+\item <+->\textbf{Literature:}
+\begin{itemize}
+\item {\footnotesize Ravn and Sterk (2017, 2021); Broer, Druedahl, Harmenberg and Öberg (2024, 2025)}
+\item {\footnotesize Auclert, Rognlie, Souchier and Straub (2021), >>Exchange Rates and Monetary Policy with Heterogeneous Agents<<}
+\item {\footnotesize Druedahl, Ravn, Sunder-Plassmann, Sundram and Waldstrøm (2025), >>Fiscal Multipliers in Small Open Economies with Heterogeneous Households<<}
+\end{itemize}
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% HANK-SAM
+
+\section[HANK-SAM]{Part 1: HANK-SAM}
+
+\begin{frame}{Why HANK-SAM?}
+\begin{itemize}
+\item <+->\textbf{So far:} risk is fixed. Only income levels move with the cycle
+\item <+->\textbf{Data:} recessions raise the risk of losing a job and lower the chance of finding one
+\item <+->With incomplete markets, this creates a loop:
+\[
+\text{demand}\downarrow\;\rightarrow\;\text{hiring}\downarrow\;\rightarrow\;\text{job risk}\uparrow\;\rightarrow\;\text{saving}\uparrow\;\rightarrow\;\text{demand}\downarrow
+\]
+\item <+->Ravn and Sterk (2017, 2021): the loop can amplify shocks a lot
+\item <+->With complete markets, only total income matters, and the loop disappears
+\item <+->\textbf{Question:} how much does the loop raise the $G$ multiplier?
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Households}
+\begin{itemize}
+\item <+->Employed or unemployed, $e_{it}\in\{\text{emp},\text{unemp}\}$, borrowing limit $a_{it}\geq0$. Monthly:
+\begin{align*}
+v_{t}(e_{it},a_{it-1}) & =\max_{c_{it},a_{it}}\frac{c_{it}^{1-\sigma}}{1-\sigma}+\beta\mathbb{E}_{t}\left[v_{t+1}(e_{it+1},a_{it})\right]\\
+\text{s.t. }c_{it}+a_{it} & =(1+r)a_{it-1}+y_{t}(e_{it})
+\end{align*}
+\item <+->An employed worker produces one unit and receives all of it, as wages and profits: $y_{t}(\text{emp})=1-\tau_{t}$. Untaxed UI: $y_{t}(\text{unemp})=\bar{b}$
+\item <+->Transitions, with job loss rate $\delta$ and job-finding rate $\lambda_{t}$:
+\[
+\Pi_{t}=\begin{bmatrix}1-\delta & \delta\\
+\lambda_{t} & 1-\lambda_{t}
+\end{bmatrix}
+\]
+\item <+->\textbf{New:} $\lambda_{t}$ enters $\Pi_{t}$. Aggregate shocks now change the probabilities of future income, that is, \alert{income risk}
+\item <+->Aggregates: $C_{t}=C_{t}\left(\{\lambda_{s},\tau_{s}\}_{s\geq0}\right)$, $A_{t}=A_{t}\left(\{\lambda_{s},\tau_{s}\}_{s\geq0}\right)$
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Labor market}
+\begin{itemize}
+\item <+->The unemployed search, firms post $v_{t}$ vacancies, and matches are $\text{matches}=\bar{m}\,u_{t-1}^{\xi}v_{t}^{1-\xi}$
+\item <+->Tightness $\theta_{t}\equiv v_{t}/u_{t-1}$ gives the job-finding and vacancy-filling rates:
+\[
+\lambda_{t}=\bar{m}\,\theta_{t}^{1-\xi},\qquad\lambda_{t}^{v}=\bar{m}\,\theta_{t}^{-\xi}
+\]
+\item <+->A tighter market: jobs are easier to find, vacancies are harder to fill
+\item <+->Unemployment:
+\[
+u_{t}=u_{t-1}(1-\lambda_{t})+\delta(1-u_{t-1})
+\]
+\item <+->Each worker produces one unit: $Y_{t}=1-u_{t}$
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Firms}
+\begin{itemize}
+\item <+->Wholesale firms pay a fixed real wage $w$ and sell at the real price $p_{t}^{X}$. A vacancy costs $\kappa$
+\item <+->Value of a job and of a vacancy:
+\begin{align*}
+J_{t} & =p_{t}^{X}-w+\beta^{\text{firm}}(1-\delta)J_{t+1}\\
+V_{t} & =-\kappa+\lambda_{t}^{v}J_{t}+(1-\lambda_{t}^{v})\beta^{\text{firm}}V_{t+1}
+\end{align*}
+\item <+->\textbf{Free entry}, $V_{t}=0$:
+\[
+\frac{\kappa}{\lambda_{t}^{v}}=J_{t}
+\]
+Expected cost of a hire $=$ value of a job
+\item <+->Retailers have sticky prices, and $p_{t}^{X}$ is their marginal cost: demand $\uparrow$ $\Rightarrow$ $p_{t}^{X}\uparrow$ $\Rightarrow$ $J_{t}\uparrow$ $\Rightarrow$ more vacancies
+\item <+->Vacancy costs are rebated, so hiring uses no goods. Profits go to workers in proportion to hours
+\begin{itemize}
+\item Each employed worker receives $Y_{t}/(1-u_t)$
+\end{itemize}
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Government and central bank}
+\begin{itemize}
+\item <+->Government buys $G_{t}$, pays UI $\bar{b}u_{t}$, and taxes the income of the employed at rate $\tau_{t}$:
+\[
+B_{t}=(1+r)B_{t-1}+G_{t}+\bar{b}u_{t}-\tau_{t}Y_{t}
+\]
+\item <+->\textbf{Tax rule:} $\tau_{t}-\tau_{ss}=\omega(\bar{\tau}_{t}-\tau_{ss})$, where $\bar{\tau}_{t}$ would bring debt back to $B_{ss}$ this period
+\item <+->\textbf{Central bank:} keeps the real rate fixed, $r_{t}=r_{ss}$
+\item <+->\textbf{Market clearing:}
+\[
+Y_{t}=C_{t}\left(\{\lambda_{s},\tau_{s}\}_{s\geq0}\right)+G_{t},\qquad A_{t}\left(\{\lambda_{s},\tau_{s}\}_{s\geq0}\right)=B_{t}
+\]
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Calibration (monthly)}
+\begin{center}
+\begin{tabular}{lll}
+\hline
+Parameter & Value & Note\tabularnewline
+\hline
+$\delta$ & 0.02 & separation rate\tabularnewline
+$\lambda_{ss}$ & 0.30 & job-finding rate, $u_{ss}=6.25\%$\tabularnewline
+$\lambda_{ss}^{v}$, $\xi$ & 0.70, 0.6 & vacancy-filling rate, matching elasticity\tabularnewline
+$w$, $p_{ss}^{X}$ & 0.90, 0.95 & real wage, wholesale price\tabularnewline
+$\tau_{ss}$, $\bar{b}$ & 0.30, 0.42 & tax rate, UI benefit\tabularnewline
+$\omega$ & 0.05 & slow tax rule\tabularnewline
+$\sigma$, $r$ & 2, 2\% a year & \tabularnewline
+$\beta$ & 0.896 a year & wealth $=5\%$ of annual income\tabularnewline
+$G/Y$ & 0.27 & from the government budget\tabularnewline
+\hline
+\end{tabular}
+\end{center}
+\begin{itemize}
+\item <+->Free entry gives $J_{ss}=2.27$ months of output and $\kappa=\lambda_{ss}^{v}J_{ss}=1.59$
+\item <+->MPC out of a one-month transfer: 0.09 in the first month, 0.60 over the first year
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Solving the model: one unknown}
+\begin{itemize}
+\item <+->With $r$ fixed: one unknown, one target, goods market clearing
+\item <+->Given the past, $\theta_{t}$, $\lambda_{t}$, $u_{t}$ and $Y_{t}$ map one-to-one into each other $\Rightarrow$ use \alert{output as the unknown}
+\item <+->Given a guess for $Y_{t}$:
+\begin{enumerate}
+\item $u_{t}=1-Y_{t}$, and the law of motion of $u_{t}$ gives $\lambda_{t}$
+\item $\lambda_{t}$ gives $\theta_{t}$, free entry gives $J_{t}$, then $p_{t}^{X}$
+\item $G_{t}$, $Y_{t}$, $u_{t}$, $B_{t-1}$ give $\tau_{t}$ and $B_{t}$
+\item $\lambda_{t}$, $\tau_{t}$ give $C_{t}$
+\item Target: $Y_{t}-C_{t}-G_{t}=0$ (in the code $A_{t}=B_{t}$, the same by Walras)
+\end{enumerate}
+\item <+->Everything households receive is a function of the path of $Y$ $\Rightarrow$ the model is a Keynesian cross
+\item <+->Code: GEModelTools, \texttt{HANK-SAM/HANK-SAM.ipynb}
+\end{itemize}
+\end{frame}
+
+
+\begin{frame}{Step 1: output pins down job-finding}
+\begin{itemize}
+\item <+->Linearize unemployment, with $dY_{t}=-du_{t}$:
+\[
+du_{t}=\rho_{u}du_{t-1}-u_{ss}d\lambda_{t},\qquad\rho_{u}\equiv1-\lambda_{ss}-\delta=0.68
+\]
+\item <+->Solve for job-finding:
+\[
+d\lambda_{t}=\frac{dY_{t}-\rho_{u}dY_{t-1}}{u_{ss}}\qquad\Rightarrow\qquad d\boldsymbol{\lambda}=\boldsymbol{L}\,d\boldsymbol{Y}
+\]
+$\boldsymbol{L}$ has $1/u_{ss}$ on the diagonal and $-\rho_{u}/u_{ss}$ just below it
+\item <+->To produce more, firms must hire more of the unemployed
+\item <+->\textbf{Example:} to raise output by 0.01 at month $t$ only
+\begin{itemize}
+\item $\lambda_{t}$ rises by $0.01/u_{ss}=0.16$, from 0.30 to 0.46
+\item $\lambda_{t+1}$ falls by $\rho_{u}\cdot0.16=0.11$ to bring unemployment back
+\end{itemize}
+\item <+->Few unemployed $\Rightarrow$ large moves in job-finding
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Steps 2 and 3: taxes and households}
+\begin{itemize}
+\item <+->\textbf{Taxes:} one more job pays $\tau_{ss}$ in taxes and saves $\bar{b}$ of UI
+\begin{itemize}
+\item Budget improves by $\tau_{ss}+\bar{b}=0.72$ per unit of output
+\item The tax rule gives
+\[
+d\tau_{t}=\frac{\omega}{Y_{ss}}\left[(1+r)dB_{t-1}+dG_{t}-0.72\,dY_{t}\right]
+\]
+\end{itemize}
+\item <+->\textbf{Households:}
+\[
+d\boldsymbol{C}=\boldsymbol{M}^{\lambda}d\boldsymbol{\lambda}+\boldsymbol{M}^{\tau}d\boldsymbol{\tau}
+\]
+\begin{itemize}
+\item $\boldsymbol{M}^{\lambda}$: \alert{new}, the response of spending to job-finding
+\item $\boldsymbol{M}^{\tau}$: response to the tax rate, which hits the employed
+\item Both are household Jacobians
+\end{itemize}
+\end{itemize}
+\end{frame}
+
+\begin{frame}{The HANK-SAM cross}
+\begin{itemize}
+\item <+->Substitute into $d\boldsymbol{Y}=d\boldsymbol{C}+d\boldsymbol{G}$:
+\end{itemize}
+\begin{alertblock}<.->{HANK-SAM cross}
+\[
+d\boldsymbol{Y}=\boldsymbol{M}^{Y}d\boldsymbol{Y}+d\boldsymbol{G}+\boldsymbol{M}^{\tau}d\boldsymbol{\tau},\qquad\boldsymbol{M}^{Y}\equiv\boldsymbol{M}^{\lambda}\boldsymbol{L}
+\]
+\end{alertblock}
+\begin{itemize}
+\item <+->Same structure as lecture 9: $\boldsymbol{M}^{Y}$ takes the place of $\boldsymbol{M}$
+\item <+->$M_{t,s}^{Y}$: extra spending at $t$ when output rises by one unit at $s$
+\item <+->Output $\rightarrow$ hiring $\rightarrow$ job-finding $\rightarrow$ spending
+\item <+->Workers receive all of output, so this is the only way output reaches households
+\item <+->The tax rule carries the UI savings
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Income versus risk}
+\begin{itemize}
+\item <+->A rise in $\lambda_{s}$ does two things:
+\begin{enumerate}
+\item New hires gain $1-\tau_{ss}-\bar{b}$ each. They have little wealth and high MPCs
+\item Everybody's risk falls $\Rightarrow$ less precautionary saving, before and after $s$
+\end{enumerate}
+\item <+->\textbf{No change in risk:} households face $\lambda_{ss}$, and the income gain $(1-\tau_{t}-\bar{b})(Y_{t}-Y_{ss})$ is paid equally to everybody
+\[
+\boldsymbol{M}^{Y,\text{equal}}=(1-\tau_{ss}-\bar{b})\boldsymbol{M}^{\Delta},\qquad\boldsymbol{M}^{\Delta}\text{: iMPCs out of a lump sum}
+\]
+\item <+->Same aggregate income, $(1-\tau_{t})Y_{t}+\bar{b}u_{t}$, but no change in risk
+\item <+->\textbf{Risk channel:}
+\[
+\boldsymbol{M}^{Y}-\boldsymbol{M}^{Y,\text{equal}}
+\]
+\end{itemize}
+\end{frame}
+
+\begin{frame}{A government spending shock}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{figs/hanksam_irf.pdf}
+\end{figure}
+\vspace{-3mm}
+\begin{center}
+\begin{tabular}{lcc}
+\hline
+ & Impact & Cumulative\tabularnewline
+\hline
+HANK-SAM & 1.31 & 1.38\tabularnewline
+No change in risk & 1.04 & 1.04\tabularnewline
+\hline
+\end{tabular}
+\end{center}
+\begin{itemize}
+\item <+->Risk raises the multiplier by a quarter on impact, by a third cumulatively
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Summary of part 1}
+\begin{itemize}
+\item <+->With a frictional labor market, output pins down job-finding, $d\boldsymbol{\lambda}=\boldsymbol{L}\,d\boldsymbol{Y}$
+\item <+->Output reaches households only through job-finding, $\boldsymbol{M}^{Y}=\boldsymbol{M}^{\lambda}\boldsymbol{L}$: the income of new hires and lower risk for everybody
+\item <+->The risk channel has zero present value and front-loads spending
+\item <+->Same debt path: it raises the $G$ multiplier from 1.04 to 1.31 on impact, from 1.04 to 1.38 cumulatively
+\item <+->Deficits move output by themselves: compare models with the same debt path
+\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% I-HANK
+
+\section[I-HANK]{Part 2: I-HANK}
+
+\begin{frame}{Why open the economy?}
+\begin{itemize}
+\item <+->Part 1 kept the economy closed
+\item <+->Opening it adds two forces:
+\begin{enumerate}
+\item \textbf{Leakage:} part of every extra unit of spending goes to imports
+\item \textbf{The exchange rate:} it changes what home and foreign buyers purchase, and the real income of households
+\end{enumerate}
+\item <+->\textbf{Question:} do fiscal amplification and monetary equivalence survive?
+\item <+->\textbf{Model:} the stylized model of Druedahl, Ravn, Sunder-Plassmann, Sundram and Waldstrøm (2025, DRSSW)
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Goods, prices and the exchange rate}
+\begin{itemize}
+\item <+->Small economy: it produces a home good $H$ and imports a foreign good $F$
+\item <+->$E_{t}$: price of foreign currency. Foreign price level $P^{\ast}=1$
+\item <+->\textbf{Law of one price} for each good: imports cost $P_{F,t}=E_{t}P^{\ast}=E_{t}$ at home, home goods cost $P_{H,t}^{\ast}=P_{H,t}/E_{t}$ abroad
+\item <+->\textbf{Real exchange rate:} $Q_{t}\equiv E_{t}P^{\ast}/P_{t}=P_{F,t}/P_{t}$. A rise is a real depreciation
+\item <+->CES basket, weight $\alpha$ on imports (openness), elasticity $\eta$
+\item <+->Homothetic, so demands depend only on aggregate $C_{t}$:
+\[
+C_{H,t}=(1-\alpha)\left(\frac{P_{H,t}}{P_{t}}\right)^{-\eta}C_{t},\qquad C_{F,t}=\alpha\left(\frac{P_{F,t}}{P_{t}}\right)^{-\eta}C_{t}
+\]
+\item <+->\textbf{Exports}, with price elasticity $\gamma$ and foreign demand $C_{t}^{\ast}$:
+\[
+C_{H,t}^{\ast}=\alpha\left(P_{H,t}^{\ast}\right)^{-\gamma}C_{t}^{\ast}
+\]
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Households, firms and assets}
+\begin{itemize}
+\item <+->\textbf{Households:} standard HANK, CRRA utility with parameter $\sigma$
+\[
+c_{it}+a_{it}=(1+r_{t}^{p})a_{it-1}+Z_{t}e_{it},\qquad Z_{t}=(1-\tau_{t})w_{t}N_{t},\qquad a_{it}\geq0
+\]
+\item <+->\textbf{Firms:} $Y_{t}=N_{t}$, prices set as a markup on wages, $P_{H,t}=\mu W_{t}$
+\item <+->Sticky wages: output is set by demand
+\item <+->Wages and dividends are both proportional to $\frac{P_{H,t}}{P_{t}}Y_{t}$ $\Rightarrow$ \alert{incomes proportional to aggregate income}
+\item <+->\textbf{Mutual fund:} equity, government bonds, foreign bonds. Free capital flows give UIP:
+\[
+1+r_{t}=(1+r_{t}^{\ast})\frac{Q_{t+1}}{Q_{t}}
+\]
+A higher home rate must come with an expected real depreciation
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Government, central bank and steady state}
+\begin{itemize}
+\item <+->\textbf{Government:} buys home goods $G_{t}$, taxes wages and dividends at the same rate
+\begin{align*}
+B_{t} & =(1+r_{t-1})B_{t-1}+\frac{P_{H,t}}{P_{t}}G_{t}-T_{t}\\
+T_{t}-T_{ss} & =\phi_{B}(B_{t-1}-B_{ss})+\phi_{G}(G_{t}-G_{ss})
+\end{align*}
+\item <+->\textbf{Central bank} sets the real rate:
+\[
+r_{t}=r_{ss}+\phi_{Y}\left(\frac{Y_{t}}{Y_{ss}}-1\right)+\epsilon_{t}
+\]
+\item <+->\textbf{Market clearing:} $Y_{t}=C_{H,t}+C_{H,t}^{\ast}+G_{t}$
+\item <+->\textbf{Steady state:} $Y=C=Q=1$, balanced trade, $G_{ss}=B_{ss}=T_{ss}=0$
+\item <+->\textbf{Shocks:} monetary $\epsilon_{t}$, foreign rate $r_{t}^{\ast}$, spending $G_{t}$, foreign demand $C_{t}^{\ast}$
+\end{itemize}
+\end{frame}
+
+\section[Int. cross]{The international Keynesian cross}
+
+\begin{frame}{Linearizing: demand for home goods}
+\begin{itemize}
+\item <+->\textbf{Relative prices,} from the CPI $dP_{t}=\alpha dP_{F,t}+(1-\alpha)dP_{H,t}$:
+\[
+dP_{H,t}-dP_{t}=-\frac{\alpha}{1-\alpha}dQ_{t},\qquad dP_{H,t}^{\ast}=-\frac{1}{1-\alpha}dQ_{t}
+\]
+A depreciation makes home goods cheaper, at home and abroad
+\item <+->\textbf{Home and foreign demand:}
+\[
+dC_{H,t}=(1-\alpha)dC_{t}+\alpha\eta\,dQ_{t},\qquad dC_{H,t}^{\ast}=\frac{\alpha\gamma}{1-\alpha}dQ_{t}+\alpha\,dC_{t}^{\ast}
+\]
+\item <+->\textbf{Sum:}
+\[
+dC_{H,t}+dC_{H,t}^{\ast}=(1-\alpha)dC_{t}+\frac{\alpha}{1-\alpha}\chi\,dQ_{t}+\alpha\,dC_{t}^{\ast}
+\]
+\item <+->$\chi\equiv\eta(1-\alpha)+\gamma$ is the \alert{trade elasticity}: how strongly a depreciation shifts demand to home goods
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Linearizing: income, consumption, exchange rate}
+\begin{itemize}
+\item <+->\textbf{Real income} $X_{t}=(1-\tau_{t})\frac{P_{H,t}}{P_{t}}Y_{t}$:
+\[
+dX_{t}=dY_{t}-\frac{\alpha}{1-\alpha}dQ_{t}-dT_{t}
+\]
+A depreciation makes imports dearer and cuts real income
+\item <+->\textbf{Consumption}, with $\boldsymbol{M}$ and $\boldsymbol{M}^{r}$ as in lectures 9 to 11:
+\[
+d\boldsymbol{C}=\boldsymbol{M}\,d\boldsymbol{X}+\boldsymbol{M}^{r}d\boldsymbol{r}
+\]
+\item <+->\textbf{UIP}, solved forward:
+\[
+d\boldsymbol{Q}=-(1+r_{ss})^{-1}\boldsymbol{U}\left(d\boldsymbol{r}-d\boldsymbol{r}^{\ast}\right)
+\]
+A higher home rate, today or later, appreciates the currency today
+\item <+->\textbf{Net exports:} $dNX_{t}=\frac{\alpha}{1-\alpha}(\chi-1)dQ_{t}-\alpha\,dC_{t}+\alpha\,dC_{t}^{\ast}$
+\begin{itemize}
+\item Marshall-Lerner: a depreciation improves the trade balance iff $\chi>1$
+\end{itemize}
+\end{itemize}
+\end{frame}
+
+\begin{frame}{The international Keynesian cross}
+\begin{itemize}
+\item <+->Substitute demand and consumption into goods market clearing (DRSSW, Prop. 1):
+\end{itemize}
+\begin{alertblock}<.->{International Keynesian cross}
+\begin{align*}
+d\boldsymbol{Y}= & \underbrace{d\boldsymbol{G}}_{1}\underbrace{-(1-\alpha)\boldsymbol{M}d\boldsymbol{T}}_{2}+\underbrace{(1-\alpha)\boldsymbol{M}^{r}d\boldsymbol{r}}_{3}+\underbrace{(1-\alpha)\boldsymbol{M}d\boldsymbol{Y}}_{4}\\
+ & +\underbrace{\frac{\alpha}{1-\alpha}\chi\,d\boldsymbol{Q}}_{5}\underbrace{-\alpha\boldsymbol{M}d\boldsymbol{Q}}_{6}+\underbrace{\alpha\,d\boldsymbol{C}^{\ast}}_{7}
+\end{align*}
+\end{alertblock}
+\begin{itemize}
+\item <+->$\alpha=0$: back to the closed-economy cross of lectures 9 to 12
+\item <+->Add the rules for $d\boldsymbol{r}$, $d\boldsymbol{Q}$ and $d\boldsymbol{T}$: one unknown, $d\boldsymbol{Y}$
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Seven channels}
+\begin{enumerate}
+\item <+->\textbf{Government spending:} falls entirely on home goods
+\item <+->\textbf{Taxes}
+\item <+->\textbf{Interest rate}
+\item <+->\textbf{Multiplier:} only a share $1-\alpha$ of extra spending comes back home
+\item <+->\textbf{Expenditure switching:} a depreciation makes home goods cheaper
+\item <+->\textbf{Real income:} a depreciation makes imports dearer, and households cut spending through $\boldsymbol{M}$
+\item <+->\textbf{Foreign demand}
+\end{enumerate}
+\begin{itemize}
+\item <+->Channels 2 to 4: closed-economy channels, scaled down by home bias
+\item <+->Channels 5 and 6: new, from the exchange rate, with opposite signs
+\item <+->\textbf{RA benchmark:} $\boldsymbol{M}=0$ and $\boldsymbol{M}^{r}=-\sigma^{-1}(1+r_{ss})^{-1}\boldsymbol{U}$. No real income channel
+\end{itemize}
+\end{frame}
+
+
+\section[Fiscal]{Fiscal policy}
+
+\begin{frame}{Fiscal policy with a constant real rate}
+\begin{itemize}
+\item <+->Assume a constant real rate rule $\Rightarrow$ $d\boldsymbol{Q}=0$:
+\[
+d\boldsymbol{Y}=d\boldsymbol{G}-(1-\alpha)\boldsymbol{M}d\boldsymbol{T}+(1-\alpha)\boldsymbol{M}d\boldsymbol{Y}
+\]
+\item <+->The cross of lecture 9, with MPCs scaled down by home bias
+\end{itemize}
+\begin{alertblock}<+->{Result 1}
+With a constant real rate:
+\begin{itemize}
+\item HANK with deficits: $d\boldsymbol{Y}=(\boldsymbol{I}-(1-\alpha)\boldsymbol{M})^{-1}(d\boldsymbol{G}-(1-\alpha)\boldsymbol{M}d\boldsymbol{T})$, amplification shrinks with $\alpha$
+\item HANK, any financing, $\alpha>0$: the present-value multiplier is exactly one, $\boldsymbol{q}'d\boldsymbol{Y}=\boldsymbol{q}'d\boldsymbol{G}$
+\end{itemize}
+\end{alertblock}
+\end{frame}
+
+\begin{frame}{The present-value multiplier is one}
+\begin{itemize}
+\item <+->Taxes repay spending, $\boldsymbol{q}'d\boldsymbol{T}=\boldsymbol{q}'d\boldsymbol{G}$. Multiply the cross by $\boldsymbol{q}'$, use $\boldsymbol{q}'\boldsymbol{M}=\boldsymbol{q}'$:
+\[
+\boldsymbol{q}'d\boldsymbol{Y}=\boldsymbol{q}'d\boldsymbol{G}-(1-\alpha)\boldsymbol{q}'d\boldsymbol{G}+(1-\alpha)\boldsymbol{q}'d\boldsymbol{Y}
+\]
+\[
+\Rightarrow\qquad\alpha\,\boldsymbol{q}'d\boldsymbol{Y}=\alpha\,\boldsymbol{q}'d\boldsymbol{G}
+\]
+\item <+->So $\boldsymbol{q}'d\boldsymbol{C}=0$ and $\boldsymbol{q}'d\boldsymbol{NX}=0$: deficits only change the \alert{timing} of output
+\item <+->\textbf{Closed economy}, $\alpha=0$: the same steps give $0=0$
+\item <+->\textbf{Open economy:} the country borrows from abroad instead, and any output beyond $d\boldsymbol{G}$ leaks abroad in present value
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Fiscal policy with a monetary response}
+\begin{itemize}
+\item <+->Assume a Taylor rule: higher output raises $r$ and appreciates the currency, $d\boldsymbol{Q}=-\phi_{Y}(1+r_{ss})^{-1}\boldsymbol{U}d\boldsymbol{Y}\leq0$
+\item <+->Three effects of the appreciation:
+\begin{itemize}
+\item Higher $r$ lowers spending, by less in HANK (lecture 11)
+\item Cheaper imports raise real income, which HANK households spend
+\item Home goods become dearer, so demand switches abroad
+\end{itemize}
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Quantitative results (DRSSW)}
+\begin{itemize}
+\item <+->Richer model: two discount factors, low short-run trade elasticities, Taylor rule, positive debt
+\end{itemize}
+\vspace{-3mm}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.68\linewidth]{figs/FiscalIHANKMain.pdf}
+\end{figure}
+\vspace{-3mm}
+\begin{itemize}
+\item <+->Impact multiplier 1.15 in HANK, 0.95 in RANK. Cumulative (20 quarters): 0.63 and 0.61
+\item <+->Similar multipliers, different composition: in HANK, consumption rises and net exports fall
+\end{itemize}
+\end{frame}
+
+\section[Monetary]{Monetary policy}
+
+\begin{frame}{Exchange-rate shocks}
+\begin{itemize}
+\item <+->Foreign rate rises, home rate fixed $\Rightarrow$ depreciation, $d\boldsymbol{Q}=(1+r_{ss})^{-1}\boldsymbol{U}d\boldsymbol{r}^{\ast}\geq0$
+\[
+d\boldsymbol{Y}=\frac{\alpha}{1-\alpha}\chi\,d\boldsymbol{Q}-\alpha\boldsymbol{M}d\boldsymbol{Q}+(1-\alpha)\boldsymbol{M}d\boldsymbol{Y}
+\]
+\item <+->\textbf{RA:} $d\boldsymbol{Y}^{RA}=\frac{\alpha}{1-\alpha}\chi\,d\boldsymbol{Q}$, only expenditure switching
+\item <+->\textbf{HANK:} write $d\boldsymbol{Y}=d\boldsymbol{Y}^{RA}+\boldsymbol{\Delta}$ and solve for $\boldsymbol{\Delta}$:
+\[
+d\boldsymbol{Y}=d\boldsymbol{Y}^{RA}+\alpha(\chi-1)\left(\boldsymbol{I}-(1-\alpha)\boldsymbol{M}\right)^{-1}\boldsymbol{M}\,d\boldsymbol{Q}
+\]
+\end{itemize}
+\begin{alertblock}<+->{Result 3 (ARSS)}
+If $\chi=1$, output is the same in HANK and RANK, for any $\boldsymbol{M}$. A depreciation raises output by more in HANK if $\chi>1$, and by less if $\chi<1$.
+\end{alertblock}
+\end{frame}
+
+\begin{frame}{Why $\chi=1$? Contractionary depreciations}
+\begin{itemize}
+\item <+->\textbf{At $\chi=1$:} real income $dX=dY-\frac{\alpha}{1-\alpha}dQ=0$
+\begin{itemize}
+\item Extra exports pay exactly for dearer imports
+\item Consumption does not move, whatever the MPCs. Net exports do not move either
+\end{itemize}
+\item <+->\textbf{Below $\chi=1$:} real income falls, and high-MPC households cut spending
+\item <+->\textbf{Present value}, using $\boldsymbol{q}'\boldsymbol{M}=\boldsymbol{q}'$:
+\[
+\boldsymbol{q}'d\boldsymbol{Y}=\frac{\chi-(1-\alpha)}{1-\alpha}\boldsymbol{q}'d\boldsymbol{Q}
+\]
+\item <+->If $\chi<1-\alpha$, \alert{depreciations are contractionary} (ARSS)
+\item <+->\textbf{Data:} trade elasticities are 0.76 in the short run, about 1 after three to four years, about 2 after a decade (Boehm, Levchenko and Pandalai-Nayar 2023)
+\end{itemize}
+\end{frame}
+
+\begin{frame}{A rate cut}
+\begin{itemize}
+\item <+->Rate cut, $d\boldsymbol{r}\leq0$ $\Rightarrow$ depreciation, $d\boldsymbol{Q}=-(1+r_{ss})^{-1}\boldsymbol{U}d\boldsymbol{r}\geq0$:
+\[
+d\boldsymbol{Y}=\underbrace{(1-\alpha)\boldsymbol{M}^{r}d\boldsymbol{r}}_{3}+\underbrace{(1-\alpha)\boldsymbol{M}d\boldsymbol{Y}}_{4}+\underbrace{\frac{\alpha}{1-\alpha}\chi\,d\boldsymbol{Q}}_{5}\underbrace{-\alpha\boldsymbol{M}d\boldsymbol{Q}}_{6}
+\]
+\item <+->\textbf{RA:} $d\boldsymbol{Y}^{RA}=\left(\frac{1-\alpha}{\sigma}+\frac{\alpha}{1-\alpha}\chi\right)d\boldsymbol{Q}$, interest rate effect plus expenditure switching
+\item <+->\textbf{HANK} differs in three ways:
+\begin{itemize}
+\item A weaker direct effect of rates (lecture 11)
+\item A multiplier, of which only a share $1-\alpha$ stays at home
+\item A negative real income channel: dearer imports cut the income of high-MPC households
+\end{itemize}
+\end{itemize}
+
+\end{frame}
+
+\begin{frame}{Monetary policy: decomposition (ARSS)}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\linewidth]{figs/AMSS2024MonPolLowTrade.png}
+\end{figure}
+\begin{itemize}
+\item <+->Low trade elasticity, $\chi=0.5$: HANK has a negative real income channel and a weaker interest rate channel
+\item <+->Output in HANK rises by about half as much as in the RA on impact, and turns negative after about two years
+\end{itemize}
+\end{frame}
+
+\section{Summary}
+
+\begin{frame}{Summary}
+\begin{itemize}
+\item <+->\textbf{HANK-SAM:} when output pins down job-finding, demand also moves risk
+\begin{itemize}
+\item The risk channel front-loads spending and raises the $G$ multiplier
+\end{itemize}
+\item <+->\textbf{I-HANK:} one cross with seven channels
+\begin{itemize}
+\item Fiscal policy: openness shrinks HANK amplification. At constant $r$, the present-value multiplier is one
+\item Exchange-rate shocks: HANK $=$ RANK at $\chi=1$. Below, depreciations can be contractionary
+\item Monetary policy: with realistic $\chi$, weaker in HANK, because the depreciation cuts real income
+\end{itemize}
+\item <+->\textbf{Together:} countercyclical risk amplifies, openness dampens, and openness weakens the risk loop
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Exercise class: Assignment III}
+\begin{itemize}
+\item <+->\textbf{Today:} no new exercise, work on Assignment III
+\item <+->\textbf{Task:} a heterogeneous agent model of your choice, and how you would use it to answer an economic question
+\begin{enumerate}
+\item A self-contained verbal and mathematical description of the model
+\item A step-by-step plan for the analysis
+\end{enumerate}
+\item <+->\textbf{Start small:} extend a model from the course or the assignments (HANK-SAM, I-HANK, ...) in one direction
+\item <+->\textbf{Format:} one pdf on Absalon, at most 5 pages.
+\item <+->\textbf{Use the session} to discuss your model and your question with us
+\end{itemize}
+\end{frame}
+
+\end{document}
